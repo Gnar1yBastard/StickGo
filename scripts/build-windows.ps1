@@ -13,6 +13,17 @@ $root = (Get-Location).Path
 function Step($text) { Write-Host ""; Write-Host "==> $text" -ForegroundColor Cyan }
 function Fail($text) { Write-Host ""; Write-Host "ОШИБКА: $text" -ForegroundColor Red; exit 1 }
 
+# Без открытого ключа собранная программа не ищет обновления (см. scripts/make-update.py)
+function Warn-NoUpdateKey {
+    $code = Get-Content "crates\app\src\update\manifest.rs" -Raw
+    if ($code -notmatch '(?m)^pub const PUBLIC_KEY: &str = "[0-9a-fA-F]{64}";') {
+        Write-Host ""
+        Write-Host "!!! ВНИМАНИЕ: в этой сборке НЕТ КЛЮЧА ОБНОВЛЕНИЙ." -ForegroundColor Red
+        Write-Host "!!! Она никогда не будет обновляться сама. Не выпускайте её." -ForegroundColor Red
+        Write-Host "!!! Открытый ключ вписывается в crates\app\src\update\manifest.rs" -ForegroundColor Red
+    }
+}
+
 function Get-Checked($url, $file, $expected) {
     Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
     $got = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
@@ -52,6 +63,7 @@ $match = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^\[workspace\.packag
 if (-not $match.Success) { Fail "не нашёл версию в Cargo.toml" }
 $version = $match.Groups[1].Value
 Write-Host "StickGo $version для Windows" -ForegroundColor Green
+Warn-NoUpdateKey
 
 $deps = Join-Path $root "build-deps\win"
 $bin = "$deps\bin"
@@ -184,3 +196,4 @@ Write-Host "ГОТОВО:" -ForegroundColor Green
 Write-Host "  Установщик: $setup"
 Write-Host "  Архив:      $zip"
 Write-Host "  Программа:  $app\stickgo.exe"
+Warn-NoUpdateKey

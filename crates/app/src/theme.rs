@@ -1,4 +1,4 @@
-//! Colours, spacing and the font. One accent; both themes follow the system.
+//! Colours, spacing and the font. One accent; always dark.
 
 use std::sync::Arc;
 
@@ -30,23 +30,7 @@ pub struct Palette {
     pub success: Color32,
 }
 
-const LIGHT: Palette = Palette {
-    background: Color32::from_rgb(0xF3, 0xF5, 0xF4),
-    surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-    hover: Color32::from_rgb(0xEA, 0xF0, 0xEC),
-    border: Color32::from_rgb(0xD2, 0xD8, 0xD4),
-    text: Color32::from_rgb(0x17, 0x1A, 0x18),
-    muted: Color32::from_rgb(0x56, 0x60, 0x5A),
-    accent: Color32::from_rgb(0x1B, 0x7A, 0x41),
-    accent_fill: Color32::from_rgb(0x41, 0xC0, 0x6D),
-    on_accent: Color32::from_rgb(0x0B, 0x1A, 0x10),
-    accent_soft: Color32::from_rgb(0xE0, 0xF4, 0xE7),
-    warn: Color32::from_rgb(0x87, 0x52, 0x00),
-    danger: Color32::from_rgb(0xB3, 0x26, 0x1E),
-    success: Color32::from_rgb(0x1C, 0x74, 0x42),
-};
-
-const DARK: Palette = Palette {
+pub const PALETTE: Palette = Palette {
     background: Color32::from_rgb(0x15, 0x17, 0x16),
     surface: Color32::from_rgb(0x1F, 0x22, 0x21),
     hover: Color32::from_rgb(0x29, 0x2D, 0x2B),
@@ -61,14 +45,6 @@ const DARK: Palette = Palette {
     danger: Color32::from_rgb(0xFF, 0x8D, 0x84),
     success: Color32::from_rgb(0x6A, 0xD3, 0x96),
 };
-
-pub fn palette(dark: bool) -> Palette {
-    if dark {
-        DARK
-    } else {
-        LIGHT
-    }
-}
 
 /// Text in the semibold weight of the system font.
 pub fn strong(text: impl Into<String>, size: f32) -> RichText {
@@ -98,9 +74,27 @@ pub fn install(ctx: &egui::Context) {
                 .insert(text_style, FontId::new(size, FontFamily::Proportional));
         }
     });
-    for theme in [Theme::Light, Theme::Dark] {
-        let p = palette(theme == Theme::Dark);
-        ctx.style_mut_of(theme, |style| apply(&mut style.visuals, p));
+    // Not the system's theme: this also turns the title bar dark.
+    ctx.set_theme(Theme::Dark);
+    ctx.style_mut_of(Theme::Dark, |style| apply(&mut style.visuals, PALETTE));
+}
+
+/// winit on Windows forgets a title bar theme set after the window was made: a
+/// later change of the system settings paints it in the system's colour again.
+/// Ask once more when that may have happened.
+pub fn keep_title_bar_dark(ctx: &egui::Context) {
+    if !cfg!(windows) {
+        return;
+    }
+    let system = ctx.system_theme();
+    let id = egui::Id::unique("system theme");
+    let changed = ctx.data_mut(|data| {
+        let before = data.get_temp::<Option<Theme>>(id);
+        data.insert_temp(id, system);
+        before != Some(system)
+    });
+    if changed || ctx.input(|i| i.events.contains(&egui::Event::WindowFocused(true))) {
+        ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(egui::SystemTheme::Dark));
     }
 }
 

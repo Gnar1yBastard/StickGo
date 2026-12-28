@@ -2,6 +2,9 @@
 ;   /DAppVersion=1.2.3  /DAppDir=<dist-win\StickGo>  /DRoot=<project folder>  /DOutDir=<dist-win>
 ; Installs for the current user only (AppData\Local\Programs\StickGo): no administrator rights.
 
+#ifndef Pack
+  #define Pack "lzma2/max"
+#endif
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
@@ -26,7 +29,7 @@ UninstallDisplayName=StickGo
 SetupIconFile={#Root}\assets\icon.ico
 OutputDir={#OutDir}
 OutputBaseFilename=StickGo-{#AppVersion}-setup
-Compression=lzma2/max
+Compression={#Pack}
 SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
@@ -49,6 +52,10 @@ Source: "{#AppDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cre
 [Icons]
 Name: "{autoprograms}\StickGo"; Filename: "{app}\stickgo.exe"
 Name: "{autodesktop}\StickGo"; Filename: "{app}\stickgo.exe"; Tasks: desktopicon
+
+; The updater keeps its log and the last answer of GitHub here.
+[UninstallDelete]
+Type: filesandordirs; Name: "{localappdata}\StickGo"
 
 [Run]
 Filename: "{app}\stickgo.exe"; Description: "{cm:LaunchProgram,StickGo}"; Flags: nowait postinstall skipifsilent

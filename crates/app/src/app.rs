@@ -13,6 +13,7 @@ use crate::state::{Model, OutputPlan};
 use crate::tasks::{self, Bus, Msg, Pick};
 use crate::theme;
 use crate::ui::{self, Action, View};
+use crate::update::Updater;
 
 /// How long closing the window waits for the engine to stop ffmpeg.
 const EXIT_TIMEOUT: Duration = Duration::from_secs(3);
@@ -31,6 +32,9 @@ pub struct App {
     probing: Option<OutputPlan>,
     home: Option<PathBuf>,
     flags: Flags,
+    updater: Updater,
+    /// An update is ready to be put in place.
+    quit: bool,
 }
 
 impl App {
@@ -46,8 +50,10 @@ impl App {
         } else {
             Tools::locate()
         };
-        flags.apply(&cc.egui_ctx, &mut model);
+        flags.apply(&mut model);
         let inputs = std::mem::take(&mut flags.add);
+        let mut updater = Updater::new(&cc.egui_ctx);
+        updater.start(flags.demo.is_some());
         let mut app = Self {
             model,
             tools,
@@ -63,6 +69,8 @@ impl App {
                 .filter(|_| !cfg!(windows))
                 .map(PathBuf::from),
             flags,
+            updater,
+            quit: false,
         };
         if !inputs.is_empty() {
             app.add(inputs);
@@ -153,6 +161,8 @@ impl App {
             Action::Clear => self.model.clear(),
             // The files of a demo do not exist, so there is nothing to convert.
             Action::Start if demo => {}
+            // The window is closing for an update.
+            Action::Start if self.updater.quitting() => {}
             Action::Start => self.start(),
             Action::Cancel => {
                 self.model.cancel();
@@ -161,6 +171,11 @@ impl App {
                 }
             }
             Action::OpenFolder(folder) => tasks::open_folder(folder),
+            Action::Update(command) => {
+                if self.updater.perform(command, self.model.locked()) {
+                    self.quit = true;
+                }
+            }
         }
     }
 
@@ -194,11 +209,16 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn logic(&mut self, _ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        theme::keep_title_bar_dark(ctx);
         while let Ok(msg) = self.inbox.try_recv() {
             self.handle(msg);
         }
         self.refresh_output();
+        let restart = self.updater.poll(self.model.locked());
+        if restart || std::mem::take(&mut self.quit) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
         // `--run`: the same as pressing the button once the files are read.
         if self.flags.run && self.model.can_start() {
             self.flags.run = false;
@@ -232,9 +252,11 @@ impl eframe::App for App {
             home: self.home.as_deref(),
             dialog_open: self.dialog_open,
             dragging: hovering || self.flags.shows_drag(),
+            updater: &self.updater,
         };
         let mut actions = Vec::new();
         ui::draw(ui, &view, &mut actions);
+        self.updater.frame_drawn();
 
         if !actions.is_empty() {
             for action in actions {
@@ -256,6 +278,7 @@ impl eframe::App for App {
 
     /// Runs both on closing the window and on Cmd+Q or Alt+F4.
     fn on_exit(&mut self) {
+        self.updater.shutdown();
         let Some(batch) = self.batch.take() else {
             return;
         };

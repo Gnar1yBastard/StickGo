@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Gnar1yBastard/StickGo/releases/latest"><img src="https://img.shields.io/github/v/release/Gnar1yBastard/StickGo?style=flat-square&label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&labelColor=21262d&color=3d444d" alt="версия"></a> <a href="https://github.com/Gnar1yBastard/StickGo/releases"><img src="https://img.shields.io/github/downloads/Gnar1yBastard/StickGo/total?style=flat-square&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&labelColor=21262d&color=3d444d" alt="скачиваний"></a> <img src="https://img.shields.io/badge/%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0-macOS_12%2B_%C2%B7_Windows_10%2F11-3d444d?style=flat-square&labelColor=21262d" alt="macOS 12+ и Windows 10/11"> <a href="LICENSE"><img src="https://img.shields.io/github/license/Gnar1yBastard/StickGo?style=flat-square&label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&labelColor=21262d&color=3d444d" alt="лицензия"></a>
+  <a href="https://github.com/Gnar1yBastard/StickGo/releases/latest"><img src="https://img.shields.io/github/v/release/Gnar1yBastard/StickGo?style=flat-square&label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&labelColor=21262d&color=3d444d" alt="версия"></a> <a href="https://github.com/Gnar1yBastard/StickGo/releases"><img src="https://img.shields.io/github/downloads/Gnar1yBastard/StickGo/total?style=flat-square&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&labelColor=21262d&color=3d444d" alt="скачиваний"></a> <img src="https://img.shields.io/badge/%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B0-macOS_12%2B_%C2%B7_Windows_10%2F11-3d444d?style=flat-square&labelColor=21262d" alt="macOS 12+ и Windows 10/11">
   <br>
   <img src="https://img.shields.io/badge/Rust-egui-3d444d?style=flat-square&labelColor=21262d&logo=rust&logoColor=white" alt="Rust и egui"> <img src="https://img.shields.io/badge/FFmpeg-%D0%B2%D0%BD%D1%83%D1%82%D1%80%D0%B8-3d444d?style=flat-square&labelColor=21262d&logo=ffmpeg&logoColor=white" alt="FFmpeg внутри">
 </p>
@@ -127,7 +127,13 @@ Mac на Apple Silicon (M1 и новее) с macOS 12 или новее.
 
 > **Больше ничего ставить не нужно.** ffmpeg уже внутри программы.
 
-Автоматических обновлений нет: новую версию нужно скачать из [релизов](https://github.com/Gnar1yBastard/StickGo/releases) и поставить поверх старой.
+**Обновления**
+
+С версии 1.0.1 StickGo обновляется сам: когда выходит новая версия, сверху окна появляется полоса с кнопкой «Обновить». Без нажатия ничего не скачивается и не ставится, а каждое обновление подписано ключом разработчика. Проверить вручную можно ссылкой «Проверить обновления» внизу окна.
+
+**Версию 1.0.0 нужно один раз обновить вручную**: скачай новую из [релизов](https://github.com/Gnar1yBastard/StickGo/releases) и поставь поверх старой.
+
+Чтобы узнать о новой версии, программа не чаще раза в день обращается к GitHub. Твои файлы и личные данные она никуда не отправляет; GitHub, как при любой загрузке, видит IP-адрес и номер версии программы.
 
 <br>
 
@@ -226,6 +232,8 @@ StickGo — независимая программа, она не связан�
 
 **Windows** (10/11, 64-bit): from the [latest release](https://github.com/Gnar1yBastard/StickGo/releases/latest) download the file ending in `setup.exe` and run it (SmartScreen: More info → Run anyway).
 
-There are no automatic updates. Licensed under the GNU AGPL v3. Not affiliated with Telegram.
+**Updates.** From 1.0.1 on StickGo updates itself: a strip appears at the top of the window, and nothing is downloaded or installed until you press the button. Every update is signed with the developer's key. Version 1.0.0 has to be updated by hand once. To learn about new versions the app contacts GitHub at most once a day; it sends no files or personal data (GitHub sees your IP address and the app's version, as with any download).
+
+Licensed under the GNU AGPL v3. Not affiliated with Telegram.
 
 </details>

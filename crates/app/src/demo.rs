@@ -1,6 +1,6 @@
 //! Hidden flags for looking at the window without real files.
 //!
-//! `--demo[=ready|running|done|emoji|drag|empty]`, `--demo-rows=N`, `--theme=light|dark`.
+//! `--demo[=ready|running|done|emoji|drag|empty]`, `--demo-rows=N`.
 //!
 //! Debug builds also drive a real conversion without a mouse: `--add=PATH` (repeatable),
 //! `--run` to start once the files are read, `--screenshot=FILE.bmp` to save the window
@@ -18,7 +18,6 @@ use crate::state::{Model, Root};
 pub struct Flags {
     pub demo: Option<String>,
     rows: Option<usize>,
-    theme: Option<egui::Theme>,
     screenshot: Option<PathBuf>,
     pub add: Vec<PathBuf>,
     pub run: bool,
@@ -40,8 +39,6 @@ impl Flags {
             match (name, value) {
                 ("--demo", value) => flags.demo = Some(value.unwrap_or("running").to_string()),
                 ("--demo-rows", Some(n)) => flags.rows = n.parse().ok(),
-                ("--theme", Some("light")) => flags.theme = Some(egui::Theme::Light),
-                ("--theme", Some("dark")) => flags.theme = Some(egui::Theme::Dark),
                 ("--screenshot", Some(path)) => flags.screenshot = Some(path.into()),
                 ("--add", Some(path)) if cfg!(debug_assertions) => flags.add.push(path.into()),
                 ("--run", None) if cfg!(debug_assertions) => flags.run = true,
@@ -56,10 +53,7 @@ impl Flags {
         self.demo.as_deref() == Some("drag")
     }
 
-    pub fn apply(&self, ctx: &egui::Context, model: &mut Model) {
-        if let Some(theme) = self.theme {
-            ctx.set_theme(theme);
-        }
+    pub fn apply(&self, model: &mut Model) {
         match self.demo.as_deref() {
             None | Some("empty") => {}
             Some(kind) => fill(model, kind, self.rows.unwrap_or(0)),
@@ -220,9 +214,8 @@ mod tests {
 
     #[test]
     fn flags_are_read() {
-        let flags = Flags::parse(["--demo=drag", "--theme=dark", "--demo-rows=5"].map(String::from).into_iter());
+        let flags = Flags::parse(["--demo=drag", "--demo-rows=5"].map(String::from).into_iter());
         assert!(flags.shows_drag());
-        assert_eq!(flags.theme, Some(egui::Theme::Dark));
         assert_eq!(flags.rows, Some(5));
     }
 }

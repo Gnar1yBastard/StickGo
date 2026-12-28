@@ -62,7 +62,7 @@ shot() {
     shift 2
     local home="$WORK/home-$name"
     mkdir -p "$home/Pictures"
-    local args=(--theme=dark "--screenshot=$WORK/$name.bmp")
+    local args=("--screenshot=$WORK/$name.bmp")
     if [ -n "$samples" ]; then
         cp -R "$samples" "$home/Pictures/мои стикеры"
         args+=("--add=$home/Pictures/мои стикеры")

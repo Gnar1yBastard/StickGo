@@ -13,6 +13,7 @@ use sticker_core::{EmojiFit, FileStatus, Mode};
 use crate::format;
 use crate::state::{skip_reason, Model, Phase, Row, Source, STRONG_SPEEDUP};
 use crate::theme::{self, strong, Palette, GAP, RADIUS};
+use crate::update::{self, Updater};
 
 pub const ROW_HEIGHT: f32 = 48.0;
 
@@ -28,6 +29,7 @@ pub enum Action {
     Start,
     Cancel,
     OpenFolder(PathBuf),
+    Update(update::Command),
 }
 
 pub struct View<'a> {
@@ -40,6 +42,7 @@ pub struct View<'a> {
     pub dialog_open: bool,
     /// Something is being dragged over the window.
     pub dragging: bool,
+    pub updater: &'a Updater,
 }
 
 impl View<'_> {
@@ -49,10 +52,15 @@ impl View<'_> {
 }
 
 pub fn draw(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
-    let p = theme::palette(ui.visuals().dark_mode);
+    let p = theme::PALETTE;
     let bar = egui::Frame::new()
         .fill(p.surface)
         .inner_margin(egui::Margin::symmetric(16, 12));
+    // Panels added first lie outermost: the strip on top, the version line at the bottom.
+    let mut commands = Vec::new();
+    update::strip(ui, view.updater, view.model.locked(), p, &mut commands);
+    update::footer(ui, view.updater, p, &mut commands);
+    actions.extend(commands.into_iter().map(Action::Update));
     egui::Panel::bottom("actions")
         .frame(bar)
         .show(ui, |ui| action_bar(ui, view, p, actions));

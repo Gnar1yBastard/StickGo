@@ -53,7 +53,6 @@ info = " ".join([
     f'<a href="{LATEST}">{img(live(f"github/v/release/{REPO}", "версия"), "версия")}</a>',
     f'<a href="{R}/releases">{img(live(f"github/downloads/{REPO}/total", "скачиваний"), "скачиваний")}</a>',
     img(badge("система", "macOS 12+ · Windows 10/11"), "macOS 12+ и Windows 10/11"),
-    f'<a href="LICENSE">{img(live(f"github/license/{REPO}", "лицензия"), "лицензия")}</a>',
 ])
 made_with = " ".join([
     img(badge("Rust", "egui", "rust"), "Rust и egui"),
@@ -137,7 +136,13 @@ Mac на Apple Silicon (M1 и новее) с macOS 12 или новее.
 
 > **Больше ничего ставить не нужно.** ffmpeg уже внутри программы.
 
-Автоматических обновлений нет: новую версию нужно скачать из [релизов]({R}/releases) и поставить поверх старой.
+**Обновления**
+
+С версии 1.0.1 StickGo обновляется сам: когда выходит новая версия, сверху окна появляется полоса с кнопкой «Обновить». Без нажатия ничего не скачивается и не ставится, а каждое обновление подписано ключом разработчика. Проверить вручную можно ссылкой «Проверить обновления» внизу окна.
+
+**Версию 1.0.0 нужно один раз обновить вручную**: скачай новую из [релизов]({R}/releases) и поставь поверх старой.
+
+Чтобы узнать о новой версии, программа не чаще раза в день обращается к GitHub. Твои файлы и личные данные она никуда не отправляет; GitHub, как при любой загрузке, видит IP-адрес и номер версии программы.
 
 <br>
 
@@ -216,7 +221,9 @@ StickGo — независимая программа, она не связан�
 
 **Windows** (10/11, 64-bit): from the [latest release]({LATEST}) download the file ending in `setup.exe` and run it (SmartScreen: More info → Run anyway).
 
-There are no automatic updates. Licensed under the GNU AGPL v3. Not affiliated with Telegram.
+**Updates.** From 1.0.1 on StickGo updates itself: a strip appears at the top of the window, and nothing is downloaded or installed until you press the button. Every update is signed with the developer's key. Version 1.0.0 has to be updated by hand once. To learn about new versions the app contacts GitHub at most once a day; it sends no files or personal data (GitHub sees your IP address and the app's version, as with any download).
+
+Licensed under the GNU AGPL v3. Not affiliated with Telegram.
 
 </details>
 '''

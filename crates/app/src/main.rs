@@ -10,6 +10,7 @@ mod state;
 mod tasks;
 mod theme;
 mod ui;
+mod update;
 #[cfg(windows)]
 mod windows;
 
@@ -18,6 +19,9 @@ use std::sync::Arc;
 use eframe::egui;
 
 fn main() -> eframe::Result {
+    if update::at_start() {
+        return Ok(());
+    }
     let flags = demo::Flags::parse(std::env::args().skip(1));
     let viewport = egui::ViewportBuilder::default()
         .with_title("StickGo")

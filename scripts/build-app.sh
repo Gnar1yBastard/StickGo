@@ -19,11 +19,23 @@ APP="$ROOT/dist/$APP_NAME.app"
 
 die() { echo "error: $*" >&2; exit 1; }
 step() { printf '\n==> %s\n' "$*"; }
+# Without the public key the built app never looks for updates: see scripts/make-update.py.
+KEY_SOURCE="$ROOT/crates/app/src/update/manifest.rs"
+warn_without_update_key() {
+    grep -q '^pub const PUBLIC_KEY: &str = "[0-9a-fA-F]\{64\}";' "$KEY_SOURCE" && return 0
+    printf '\n\033[1;31m%s\n%s\n%s\n%s\033[0m\n' \
+        "!!! ВНИМАНИЕ: в этой сборке НЕТ КЛЮЧА ОБНОВЛЕНИЙ." \
+        "!!! Она никогда не будет обновляться сама. Не выпускайте её." \
+        "!!! python3 scripts/make-update.py --init-key, затем впишите открытый ключ" \
+        "!!! в crates/app/src/update/manifest.rs" >&2
+}
 
 for file in "$FFMPEG_DIR/bin/ffmpeg" "$FFMPEG_DIR/bin/ffprobe" "$FFMPEG_DIR/licenses/SOURCES.txt"; do
     [ -f "$file" ] || die "$file is missing: run scripts/build-ffmpeg.sh first"
 done
 [ -f "$ICON" ] || die "$ICON is missing: run scripts/make-icon.sh"
+
+warn_without_update_key
 
 step "cargo build"
 cd "$ROOT"
@@ -122,3 +134,4 @@ codesign --verify --deep --strict --verbose=2 "$APP"
 step "Done"
 echo "$APP"
 du -sh "$APP"
+warn_without_update_key

@@ -175,7 +175,7 @@ jobs:
           }
           "@
           $failed = @()
-          foreach ($shot in @("empty", ""), @("ready", "--demo=ready --theme=light"), @("done", "--demo=done --theme=dark")) {
+          foreach ($shot in @("empty", ""), @("ready", "--demo=ready"), @("done", "--demo=done")) {
             $name, $arguments = $shot
             $p = if ($arguments) { Start-Process "$dir\stickgo.exe" -ArgumentList $arguments -PassThru } else { Start-Process "$dir\stickgo.exe" -PassThru }
             $null = $p.Handle
@@ -211,6 +211,12 @@ jobs:
             elseif ($p.ExitCode -ne 0) { $failed += "exit code $($p.ExitCode) ($name)" }
           }
           if ($failed.Count) { throw ($failed -join "; ") }
+
+      - name: The installed app updates itself
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 25
+        run: ./scripts/test-update-windows.ps1
 
       - name: Silent uninstall leaves nothing behind
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
