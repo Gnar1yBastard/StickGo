@@ -13,6 +13,9 @@ pub mod limits {
     pub const MAX_VIDEO_SECS: f64 = 3.0;
     pub const MAX_FPS: f64 = 30.0;
     pub const MAX_VIDEO_BYTES: u64 = 256 * 1024;
+    /// The page says 256 KB for video emoji too, but Telegram refuses them as
+    /// too large from about 64 KB. A little less, so 64 000 bytes also fits.
+    pub const MAX_VIDEO_EMOJI_BYTES: u64 = 62 * 1024;
     /// Not stated on the page; a conservative limit of our own.
     pub const MAX_STATIC_BYTES: u64 = 512 * 1024;
 }
@@ -46,7 +49,11 @@ impl OutputKind {
         if self.is_video() { "webm" } else { "png" }
     }
     pub fn max_bytes(self) -> u64 {
-        if self.is_video() { limits::MAX_VIDEO_BYTES } else { limits::MAX_STATIC_BYTES }
+        match self {
+            Self::VideoSticker => limits::MAX_VIDEO_BYTES,
+            Self::VideoEmoji => limits::MAX_VIDEO_EMOJI_BYTES,
+            Self::StaticSticker | Self::StaticEmoji => limits::MAX_STATIC_BYTES,
+        }
     }
 }
 

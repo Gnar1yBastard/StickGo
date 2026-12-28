@@ -103,6 +103,31 @@ fn noisy_video_is_squeezed_under_the_limit() {
 }
 
 #[test]
+fn noisy_video_emoji_is_squeezed_under_its_own_limit() {
+    let dir = Dir::new();
+    let input = dir.path("noise.mp4");
+    make(
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "color=gray:s=100x100:r=30:d=2.9,noise=alls=100:allf=t+u",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            "10",
+        ],
+        &input,
+    );
+    let (output, bytes, _) = one(&input, Mode::Emoji, EmojiFit::Pad, &dir.path("out"));
+    let p = probe(&output);
+    assert_eq!((p.width, p.height), (100, 100));
+    assert!(bytes <= limits::MAX_VIDEO_EMOJI_BYTES, "{bytes}");
+    // It did have to be squeezed, and not to the floor.
+    assert!(bytes > limits::MAX_VIDEO_EMOJI_BYTES / 2, "{bytes}");
+}
+
+#[test]
 fn short_vertical_clip_keeps_its_speed_and_rate() {
     let dir = Dir::new();
     let input = dir.path("short.mp4");
@@ -507,7 +532,7 @@ fn video_emoji_pad_and_crop() {
     let emoji = |input: &Path, fit, out: &str| {
         let (output, bytes, _) = one(input, Mode::Emoji, fit, &dir.path(out));
         assert_eq!(output.extension().unwrap(), "webm");
-        assert!(bytes <= limits::MAX_VIDEO_BYTES);
+        assert!(bytes <= limits::MAX_VIDEO_EMOJI_BYTES);
         let p = probe(&output);
         assert_eq!((p.width, p.height, p.streams), (100, 100, 1));
         assert!(p.duration <= 3.0);

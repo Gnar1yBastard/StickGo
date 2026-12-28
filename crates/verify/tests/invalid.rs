@@ -5,7 +5,7 @@ mod common;
 use std::path::PathBuf;
 
 use common::{fails, fails_only, passes, tools, webp, Dir};
-use sticker_core::limits::{MAX_STATIC_BYTES, MAX_VIDEO_BYTES};
+use sticker_core::limits::{MAX_STATIC_BYTES, MAX_VIDEO_BYTES, MAX_VIDEO_EMOJI_BYTES};
 use sticker_core::OutputKind::{self, StaticEmoji, StaticSticker, VideoEmoji, VideoSticker};
 use sticker_core::Tools;
 
@@ -304,10 +304,14 @@ fn file_size() {
         }
     };
 
-    let webm = read(&dir.webm("v.webm", "100x100", "30", 3));
-    let max = MAX_VIDEO_BYTES;
-    check("max.webm", pad_webm(webm.clone(), max), VideoEmoji, false);
-    check("over.webm", pad_webm(webm, max + 1), VideoEmoji, true);
+    for (size, max, kind) in [
+        ("512x512", MAX_VIDEO_BYTES, VideoSticker),
+        ("100x100", MAX_VIDEO_EMOJI_BYTES, VideoEmoji),
+    ] {
+        let webm = read(&dir.webm("v.webm", size, "30", 3));
+        check("max.webm", pad_webm(webm.clone(), max), kind, false);
+        check("over.webm", pad_webm(webm, max + 1), kind, true);
+    }
 
     let png = read(&dir.png("s.png", "512x512", false, ""));
     for (name, len, over) in [
