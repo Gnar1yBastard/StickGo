@@ -240,7 +240,6 @@ for folder in ("headers", "screenshots"):
 banner(1600, 560, DOCS / "banner.png", 270, 150, radius=36)
 banner(1280, 640, DOCS / "social-preview.png", 220, 112)
 for text, name in (("Что умеет", "features"), ("Как выглядит", "screens"), ("Установка", "install"),
-                   ("Как загрузить в Telegram", "upload"), ("Лимиты Telegram", "limits"),
                    ("Сборка из исходников", "source"), ("Лицензия", "license")):
     section_title(text, name)
 for text, name in (("macOS", "mac"), ("Windows", "windows")):

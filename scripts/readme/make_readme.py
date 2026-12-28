@@ -105,6 +105,8 @@ text = f'''<!-- Written by scripts/readme/make_readme.py: change the script, not
 {rows}
 </table>
 
+Читает PNG, JPG, GIF, APNG, WEBP, HEIC, BMP, TIFF, MP4, MOV, WEBM, MKV, AVI и другие форматы. Видео в кодеке AV1 на Mac читается только с чипом M3 и новее.
+
 <br>
 
 {title("screens", "Как выглядит")}
@@ -146,50 +148,6 @@ Mac на Apple Silicon (M1 и новее) с macOS 12 или новее.
 
 <br>
 
-{title("upload", "Как загрузить в Telegram")}
-
-StickGo готовит файлы, а в Telegram их загружаешь ты, через официального бота [@Stickers](https://t.me/Stickers).
-
-1. В StickGo выбери режим, добавь папку и нажми «Сделать стикеры». Потом «Открыть папку».
-2. Напиши боту [@Stickers](https://t.me/Stickers) команду:
-
-   | Что делаешь | Команда |
-   |---|---|
-   | Новый набор видеостикеров | `/newvideo` |
-   | Новый набор статичных стикеров | `/newpack` |
-   | Новый набор эмодзи | `/newemojipack` |
-   | Добавить в готовый набор | `/addsticker` |
-
-3. Придумай название, если бот попросит.
-4. Отправляй стикеры по одному **как файл**, не как фото и не как видео: перетащи в чат и отключи сжатие. После каждого бот попросит эмодзи, которое ему подходит.
-5. Когда всё загружено, отправь `/publish` и придумай короткий адрес набора. Бот пришлёт ссылку.
-
-Свои эмодзи в сообщениях могут использовать владельцы Telegram Premium.
-
-<br>
-
-{title("limits", "Лимиты Telegram")}
-
-| Что получается | Формат | Размер | Длина и кадры | Вес файла |
-|---|---|---|---|---|
-| Видеостикер | WEBM (VP9), без звука | большая сторона 512 px | до 3 с, до 30 кадров/с | до 256 КБ |
-| Статичный стикер | PNG | большая сторона 512 px | | до 512 КБ\\* |
-| Видеоэмодзи | WEBM (VP9), без звука | 100×100 px | до 3 с, до 30 кадров/с | до 256 КБ |
-| Эмодзи-картинка | PNG | 100×100 px | | до 512 КБ\\* |
-
-\\* Для картинок Telegram лимит веса не называет, 512 КБ взяты с запасом. Остальное — по [правилам Telegram](https://core.telegram.org/stickers).
-
-Как программа в них укладывается:
-
-- **Ролик длиннее 3 секунд ускоряется целиком**, он не обрезается. Насколько, видно в списке ещё до конвертации.
-- **Слишком тяжёлое видео** кодируется плотнее, а если этого мало, с меньшим числом кадров. Размер картинки не уменьшается.
-- **Слишком тяжёлый PNG** получает меньше цветов.
-- Если уложиться всё равно не вышло, в списке будет ошибка с причиной.
-
-Читает PNG, JPG, GIF, APNG, WEBP, HEIC, BMP, TIFF, MP4, MOV, WEBM, MKV, AVI и другие форматы. Видео в кодеке AV1 на Mac читается только с чипом M3 и новее.
-
-<br>
-
 {title("source", "Сборка из исходников")}
 
 На Mac с Apple Silicon нужны [Rust](https://rustup.rs) 1.96 или новее и инструменты командной строки Xcode (`xcode-select --install`).
@@ -215,7 +173,7 @@ StickGo — независимая программа, она не связан�
 
 <br>
 
-**StickGo** turns a folder of images and videos into Telegram video stickers, static stickers or emoji. It fits size, length, frame rate and file weight by itself (512 px stickers, 100×100 emoji, VP9 WEBM up to 256 KB, PNG up to 512 KB) and checks every result. Clips longer than 3 seconds are sped up as a whole, never cut. Upload the files through [@Stickers](https://t.me/Stickers): StickGo does not do that for you. The interface is in Russian.
+**StickGo** turns a folder of images and videos into Telegram video stickers, static stickers or emoji. It fits size, length, frame rate and file weight by itself and checks every result. Clips longer than 3 seconds are sped up as a whole, never cut. The interface is in Russian.
 
 **macOS** (Apple Silicon, macOS 12+): from the [latest release]({LATEST}) download the file ending in `.dmg`, open it and drag StickGo to Applications. On first launch allow it in System Settings → Privacy & Security → Open Anyway (the app is not notarized).
 
