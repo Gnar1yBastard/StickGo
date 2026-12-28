@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/engine", "crates/verify", "crates/app"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+
+[workspace.dependencies]
+sticker-core = { path = "crates/core" }
+sticker-engine = { path = "crates/engine" }
+sticker-verify = { path = "crates/verify" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

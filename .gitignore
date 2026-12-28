@@ -1,0 +1,10 @@
+.DS_Store
+/target/
+/dist/
+/dist-win/
+/build-deps/
+# Built by scripts/build-ffmpeg.sh
+/vendor/ffmpeg/bin/
+# Rejected logo drafts
+/assets/logo-options/
+/.claude/

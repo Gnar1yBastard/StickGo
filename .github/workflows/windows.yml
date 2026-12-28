@@ -1,0 +1,241 @@
+# StickGo's Windows installer on a GitHub machine: build, tests, then a check of the installed copy.
+#   gh workflow run windows.yml --ref <branch>
+# Only builds: it puts nothing into a release. The files are taken from the artifact.
+name: Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_VERSION: "1.100.1"
+  APP_GUID: "{06DFC403-669E-47A7-857C-6993BD44F142}"
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install $env:RUST_VERSION --profile minimal --component clippy
+          rustup default $env:RUST_VERSION
+          rustc --version
+
+      - id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: windows-${{ env.RUST_VERSION }}-
+
+      - name: Build, package, tests
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -Test
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+
+      # The checks below run even if a test failed, so that one run shows everything.
+      - name: Silent install
+        id: install
+        if: ${{ !cancelled() && hashFiles('dist-win/*-setup.exe') != '' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force dist-win\report | Out-Null
+          $setup = (Get-Item dist-win\*-setup.exe).FullName
+          $log = "$PWD\dist-win\report\install.log"
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=desktopicon", "/LOG=`"$log`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "setup exit code $($p.ExitCode)" }
+          $dir = "$env:LOCALAPPDATA\Programs\StickGo"
+          foreach ($path in "$dir\stickgo.exe", "$dir\ffmpeg.exe", "$dir\ffprobe.exe", "$dir\licenses\SOURCES.txt",
+              "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\StickGo.lnk", "$([Environment]::GetFolderPath('Desktop'))\StickGo.lnk",
+              "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$($env:APP_GUID)_is1") {
+            if (-not (Test-Path $path)) { throw "missing after install: $path" }
+          }
+          Get-ChildItem $dir -Recurse -File | ForEach-Object { "{0,12}  {1}" -f $_.Length, $_.FullName.Substring($dir.Length + 1) }
+          (Get-Item "$dir\stickgo.exe").VersionInfo | Format-List ProductName, ProductVersion, FileVersion, CompanyName
+
+      - name: Conversion in all three modes with the installed ffmpeg
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = "$env:LOCALAPPDATA\Programs\StickGo"
+          $gen = (Get-ChildItem build-deps\win\gen -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName
+          $examples = "$PWD\target\release\examples"
+          $work = "$env:RUNNER_TEMP\Проверка 100% стикеры"
+          $src = "$work\исходники"
+          New-Item -ItemType Directory -Force "$src\вложенная папка", "$work\Временная папка" | Out-Null
+
+          function Make($name, [string[]]$ffargs) {
+            & $gen -hide_banner -v error -y @ffargs "$src\$name"
+            if ($LASTEXITCODE -ne 0) { throw "cannot make $name" }
+          }
+          Make "длинный ролик 50%.mp4" "-f","lavfi","-i","testsrc2=s=640x360:r=60:d=7","-pix_fmt","yuv420p"
+          Make "шум.mp4" "-f","lavfi","-i","color=gray:s=512x512:r=30:d=2,noise=alls=90:allf=t+u","-pix_fmt","yuv420p","-c:v","libx264","-crf","18"
+          Make "вложенная папка\анимация.gif" "-f","lavfi","-i","testsrc=s=200x300:r=10:d=2"
+          Make "av1.mp4" "-f","lavfi","-i","testsrc=s=320x240:r=30:d=2","-pix_fmt","yuv420p","-c:v","libsvtav1"
+          Make "фото с пробелом.jpg" "-f","lavfi","-i","testsrc=s=1200x800","-frames:v","1","-update","1"
+          Make "CON1 картинка.png" "-f","lavfi","-i","testsrc=s=100x60","-frames:v","1","-update","1"
+          Copy-Item crates\engine\tests\fixtures\photo.heic "$src\телефон.heic"
+          Copy-Item crates\engine\tests\fixtures\anim.webp "$src\прозрачная.webp"
+
+          $env:STICKER_FFMPEG_DIR = $dir
+          # the two-pass log goes through a temp folder with Cyrillic and a space
+          $env:TEMP = $env:TMP = "$work\Временная папка"
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $failed = @()
+          # for each mode: which files are checked as what
+          $checks = @{
+            "sticker" = @{ "*.png" = "sticker" }
+            "video-sticker" = @{ "*.webm" = "video-sticker" }
+            "emoji" = @{ "*.png" = "emoji"; "*.webm" = "video-emoji" }
+          }
+          foreach ($mode in "sticker", "video-sticker", "emoji") {
+            $out = "$work\результат $mode"
+            Write-Host "==> $mode"
+            & "$examples\convert.exe" $mode $out $src
+            if ($LASTEXITCODE -ne 0) { $failed += "convert $mode" }
+            foreach ($check in $checks[$mode].GetEnumerator()) {
+              $files = @(Get-ChildItem -LiteralPath $out -File | Where-Object Name -like $check.Key | ForEach-Object FullName)
+              if ($files.Count -eq 0) { $failed += "no $($check.Key) for $mode"; continue }
+              Write-Host "check $($check.Value): $($files.Count) files"
+              & "$examples\check.exe" $check.Value @files
+              if ($LASTEXITCODE -ne 0) { $failed += "check $($check.Value)" }
+            }
+          }
+          $left = @(Get-ChildItem -LiteralPath $work -Recurse -Force -File | Where-Object Name -match "^\.sticker-tmp|sticker-pass")
+          if ($left.Count) { $failed += "temporary files left: $($left.Name -join ', ')" }
+          if ($failed.Count) { throw ($failed -join "; ") }
+
+      - name: Ending the process ends its ffmpeg
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = "$env:LOCALAPPDATA\Programs\StickGo"
+          $gen = (Get-ChildItem build-deps\win\gen -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName
+          $work = "$env:RUNNER_TEMP\kill"
+          New-Item -ItemType Directory -Force "$work\src" | Out-Null
+          & $gen -v error -y -f lavfi -i "color=gray:s=512x512:r=30:d=3,noise=alls=100:allf=t+u" -pix_fmt yuv420p -c:v libx264 -preset ultrafast "$work\src\1.mp4"
+          2..8 | ForEach-Object { Copy-Item "$work\src\1.mp4" "$work\src\$_.mp4" }
+          function Running { @(Get-Process ffmpeg -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dir\*" }) }
+          $env:STICKER_FFMPEG_DIR = $dir
+          $p = Start-Process target\release\examples\convert.exe -ArgumentList "video-sticker", "`"$work\out`"", "`"$work\src`"" -PassThru
+          $seen = 0
+          foreach ($i in 1..200) {
+            $seen = (Running).Count
+            if ($seen -and (Test-Path "$work\out")) { break }
+            Start-Sleep -Milliseconds 100
+          }
+          if (-not $seen) { throw "ffmpeg was never seen running" }
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep -Seconds 2
+          $left = (Running).Count
+          Write-Host "ffmpeg processes: $seen before, $left after"
+          if ($left) { throw "ffmpeg outlived its parent" }
+
+      - name: The installed app shows its window
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = "$env:LOCALAPPDATA\Programs\StickGo"
+          Add-Type -AssemblyName System.Drawing
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+          public static class Win {
+            [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
+          }
+          "@
+          $failed = @()
+          foreach ($shot in @("empty", ""), @("ready", "--demo=ready --theme=light"), @("done", "--demo=done --theme=dark")) {
+            $name, $arguments = $shot
+            $p = if ($arguments) { Start-Process "$dir\stickgo.exe" -ArgumentList $arguments -PassThru } else { Start-Process "$dir\stickgo.exe" -PassThru }
+            $null = $p.Handle
+            foreach ($i in 1..60) {
+              Start-Sleep -Milliseconds 500
+              $p.Refresh()
+              if ($p.HasExited -or $p.MainWindowTitle -eq "StickGo") { break }
+            }
+            if ($p.HasExited) { throw "stickgo.exe exited with code $($p.ExitCode)" }
+            if ($p.MainWindowTitle -ne "StickGo") { Stop-Process -Id $p.Id; throw "no window titled StickGo, got '$($p.MainWindowTitle)'" }
+            $window = $p.MainWindowHandle
+            # on top of everything, at the top left corner of the small screen
+            [Win]::SetWindowPos($window, [IntPtr](-1), 0, 0, 0, 0, 0x0001) | Out-Null
+            [Win]::SetForegroundWindow($window) | Out-Null
+            Start-Sleep -Seconds 4
+            $r = New-Object Win+Rect
+            [Win]::GetWindowRect($window, [ref]$r) | Out-Null
+            $w = $r.Right - $r.Left; $h = $r.Bottom - $r.Top
+            Write-Host "$name window: ${w}x$h at $($r.Left),$($r.Top), responding: $($p.Responding)"
+            $modules = $p.Modules.ModuleName | Where-Object { $_ -match "^(d3d|dxgi|opengl32|vulkan)" }
+            Write-Host "graphics libraries: $($modules -join ', ')"
+            try {
+              $bitmap = New-Object System.Drawing.Bitmap $w, $h
+              $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+              $graphics.CopyFromScreen($r.Left, $r.Top, 0, 0, $bitmap.Size)
+              $bitmap.Save("$PWD\dist-win\report\window-$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+              $graphics.Dispose(); $bitmap.Dispose()
+            } catch {
+              $failed += "no screenshot ($name): $_"
+            }
+            if (-not $p.CloseMainWindow()) { $failed += "cannot close ($name)" }
+            if (-not $p.WaitForExit(15000)) { Stop-Process -Id $p.Id -Force; $failed += "did not exit ($name)" }
+            elseif ($p.ExitCode -ne 0) { $failed += "exit code $($p.ExitCode) ($name)" }
+          }
+          if ($failed.Count) { throw ($failed -join "; ") }
+
+      - name: Silent uninstall leaves nothing behind
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = "$env:LOCALAPPDATA\Programs\StickGo"
+          $log = "$PWD\dist-win\report\uninstall.log"
+          $p = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=`"$log`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall exit code $($p.ExitCode)" }
+          foreach ($i in 1..60) { if (-not (Test-Path $dir)) { break }; Start-Sleep -Milliseconds 500 }
+          $left = @($dir, "$env:APPDATA\StickGo", "$env:LOCALAPPDATA\StickGo",
+              "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\StickGo.lnk", "$([Environment]::GetFolderPath('Desktop'))\StickGo.lnk",
+              "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$($env:APP_GUID)_is1") | Where-Object { Test-Path $_ }
+          if ($left) { Get-ChildItem $dir -Recurse -ErrorAction SilentlyContinue; throw "left behind: $($left -join ', ')" }
+          Write-Host "nothing left"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && hashFiles('dist-win/*-setup.exe') != '' }}
+        with:
+          name: stickgo-windows
+          path: |
+            dist-win/StickGo-*-setup.exe
+            dist-win/StickGo-*-win64.zip
+            dist-win/SHA256SUMS.txt
+            dist-win/report/
+          if-no-files-found: error
+          retention-days: 7

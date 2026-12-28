@@ -1,0 +1,15 @@
+[package]
+name = "sticker-engine"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde_json = "1.0.157"
+sticker-core.workspace = true
+sticker-verify.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+] }
